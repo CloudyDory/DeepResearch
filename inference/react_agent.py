@@ -61,8 +61,8 @@ class MultiTurnReactAgent(FnCallAgent):
         
         # openai_api_key = "EMPTY"
         # openai_api_base = f"http://127.0.0.1:{planning_port}/v1"
-        openai_api_key = os.getenv("DEFAULT_API_KEY", "EMPTY")
-        openai_api_base = os.getenv("DEFAULT_API_BASE", f"http://127.0.0.1:{planning_port}/v1")
+        openai_api_key = os.getenv("MODEL_API_KEY", "EMPTY")
+        openai_api_base = os.getenv("MODEL_BASE_URL", f"http://127.0.0.1:{planning_port}/v1")
 
         client = OpenAI(
             api_key=openai_api_key,
