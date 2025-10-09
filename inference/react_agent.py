@@ -52,7 +52,7 @@ class MultiTurnReactAgent(FnCallAgent):
 
         self.llm_generate_cfg = llm["generate_cfg"]
         # self.llm_model_path = llm["model"]
-        self.llm_local_path = "./Tongyi-DeepResearch-30B-A3B"
+        self.llm_local_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Tongyi-DeepResearch-30B-A3B")
 
     def sanity_check_output(self, content):
         return "<think>" in content and "</think>" in content
