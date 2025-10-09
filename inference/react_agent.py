@@ -51,15 +51,18 @@ class MultiTurnReactAgent(FnCallAgent):
                  **kwargs):
 
         self.llm_generate_cfg = llm["generate_cfg"]
-        self.llm_local_path = llm["model"]
+        # self.llm_model_path = llm["model"]
+        self.llm_local_path = "./Tongyi-DeepResearch-30B-A3B"
 
     def sanity_check_output(self, content):
         return "<think>" in content and "</think>" in content
     
     def call_server(self, msgs, planning_port, max_tries=10):
         
-        openai_api_key = "EMPTY"
-        openai_api_base = f"http://127.0.0.1:{planning_port}/v1"
+        # openai_api_key = "EMPTY"
+        # openai_api_base = f"http://127.0.0.1:{planning_port}/v1"
+        openai_api_key = os.getenv("DEFAULT_API_KEY", "EMPTY")
+        openai_api_base = os.getenv("DEFAULT_API_BASE", f"http://127.0.0.1:{planning_port}/v1")
 
         client = OpenAI(
             api_key=openai_api_key,
@@ -74,18 +77,18 @@ class MultiTurnReactAgent(FnCallAgent):
                 chat_response = client.chat.completions.create(
                     model=self.model,
                     messages=msgs,
-                    stop=["\n<tool_response>", "<tool_response>"],
-                    temperature=self.llm_generate_cfg.get('temperature', 0.6),
-                    top_p=self.llm_generate_cfg.get('top_p', 0.95),
-                    logprobs=True,
+                    stop=["\n<tool_response>", "<tool_response>"] if 'gpt-5' not in self.model else None,
+                    temperature=self.llm_generate_cfg.get('temperature', 0.6) if 'gpt-5' not in self.model else None,
+                    top_p=self.llm_generate_cfg.get('top_p', 0.95) if 'gpt-5' not in self.model else None,
+                    logprobs=True if 'gpt-5' not in self.model else None,
                     max_tokens=10000,
-                    presence_penalty=self.llm_generate_cfg.get('presence_penalty', 1.1)
+                    presence_penalty=self.llm_generate_cfg.get('presence_penalty', 1.1) if 'gpt-5' not in self.model else None,
                 )
                 content = chat_response.choices[0].message.content
 
                 # OpenRouter provides API calling. If you want to use OpenRouter, you need to uncomment line 89 - 90.
                 # reasoning_content = "<think>\n" + chat_response.choices[0].message.reasoning.strip() + "\n</think>"
-                # content = reasoning_content + content                
+                # content = reasoning_content + content
                 
                 if content and content.strip():
                     print("--- Service call successful, received a valid response ---")
