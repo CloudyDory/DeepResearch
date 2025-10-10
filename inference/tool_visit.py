@@ -1,24 +1,19 @@
-import json
 import os
-import signal
-import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import List, Union
-import requests
-from qwen_agent.tools.base import BaseTool, register_tool
-from prompt import EXTRACTOR_PROMPT 
-from openai import OpenAI
+import json
+import time
+import tavily
 import random
-from urllib.parse import urlparse, unquote
-import time 
-from transformers import AutoTokenizer
+import requests
 import tiktoken
+from openai import OpenAI
+from typing import List, Union
+from tavily import TavilyClient
+from prompt import EXTRACTOR_PROMPT 
+from qwen_agent.tools.base import BaseTool, register_tool
 
 VISIT_SERVER_TIMEOUT = int(os.getenv("VISIT_SERVER_TIMEOUT", 200))
 WEBCONTENT_MAXLENGTH = int(os.getenv("WEBCONTENT_MAXLENGTH", 150000))
-
 JINA_API_KEYS = os.getenv("JINA_API_KEYS", "")
-
 
 @staticmethod
 def truncate_to_tokens(text: str, max_tokens: int = 95000) -> str:
@@ -60,6 +55,15 @@ class Visit(BaseTool):
         },
         "required": ["url", "goal"]
     }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.webpage_parser = os.getenv("WEBPAGE_PARSER")
+        if self.webpage_parser not in ['jina', 'tavily-extract']:
+            raise ValueError("Environment variable WEBPAGE_PARSER must be 'jina' or 'tavily-extract'!")
+        if self.webpage_parser == 'tavily-extract':
+            self.tavily_client = TavilyClient(api_key=os.getenv("TAVILY_API_KEY"))
+
     # The `call` method is the main function of the tool.
     def call(self, params: Union[str, dict], **kwargs) -> str:
         try:
@@ -128,7 +132,6 @@ class Visit(BaseTool):
                     return ""
                 continue
 
-
     def jina_readpage(self, url: str) -> str:
         """
         Read webpage content using Jina service.
@@ -163,14 +166,55 @@ class Visit(BaseTool):
                 time.sleep(0.5)
                 if attempt == max_retries - 1:
                     return "[visit] Failed to read page."
-                
+        return "[visit] Failed to read page."
+
+    def tavily_readpage(self, url: str) -> str:
+        """
+        Read webpage content using Tavily Extract service.
+        
+        Args:
+            url: The URL to read
+            
+        Returns:
+            str: The webpage content or error message
+        """
+        max_retries = 3
+        timeout = 50
+        
+        for attempt in range(max_retries):
+            try:
+                response = self.tavily_client.extract(
+                    urls = [url],
+                    extract_depth = 'advanced',  # 'basic' or 'advanced'
+                    format = 'markdown',         # 'markdown' or 'text'
+                    timeout = timeout,           # For debugging, set a very small timeout
+                )
+                if 'detail' in response.keys():
+                    raise Exception('Error using the Tavily extract API. {}'.format(response['detail']))
+                if len(response['results']) > 0:
+                    webpage_content = response['results'][0]['raw_content']
+                    return webpage_content
+                else:
+                    return "[visit] Failed to read page."
+            except tavily.errors.TimeoutError as error:
+                if attempt == max_retries - 1:
+                    raise error
+                else:
+                    time.sleep(random.uniform(1,5))
+                    continue
+            except Exception as error:
+                raise error
         return "[visit] Failed to read page."
 
     def html_readpage_jina(self, url: str) -> str:
         max_attempts = 8
         for attempt in range(max_attempts):
-            content = self.jina_readpage(url)
-            service = "jina"     
+            if self.webpage_parser == 'jina':
+                content = self.jina_readpage(url)
+                service = "jina"
+            else:
+                content = self.tavily_readpage(url)
+                service = "tavily-extract"
             print(service)
             if content and not content.startswith("[visit] Failed to read page.") and content != "[visit] Empty content." and not content.startswith("[document_parser]"):
                 return content
