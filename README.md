@@ -1,3 +1,5 @@
+Note: This repository is forked from https://github.com/Alibaba-NLP/DeepResearch.
+
 <div align="center">
   <picture>
       <img src="./assets/logo.png" width="100%">
