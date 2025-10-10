@@ -43,7 +43,8 @@ class Search(BaseTool):
         return response
 
     def google_search(self, query: str) -> str:
-        url = 'https://google.serper.dev/search'
+        # url = 'https://google.serper.dev/search'
+        url = 'https://gssearch.road2all.com/search'
         headers = {
             'X-API-KEY': GOOGLE_SEARCH_KEY,
             'Content-Type': 'application/json',

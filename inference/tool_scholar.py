@@ -28,13 +28,14 @@ class Scholar(BaseTool):
     }
 
     def google_scholar_with_serp(self, query: str):
-        conn = http.client.HTTPSConnection("google.serper.dev")
+        # conn = http.client.HTTPSConnection("google.serper.dev")
+        conn = http.client.HTTPSConnection("gssearch.road2all.com")
         payload = json.dumps({
         "q": query,
         })
         headers = {
-        'X-API-KEY': SERPER_KEY,
-        'Content-Type': 'application/json'
+            'X-API-KEY': SERPER_KEY,
+            'Content-Type': 'application/json'
         }
         for i in range(5):
             try:
