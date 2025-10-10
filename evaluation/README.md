@@ -3,18 +3,19 @@ For hle,
 1. Export what you need
 
 ```
-export API_KEY=Your api key
-export BASE_URL=Your base url
+export JUDGE_MODEL=Your model name
+export JUDGE_MODEL_API_KEY=Your api key
+export JUDGE_MODEL_API_BASE=Your base url
 ```
 
 2. Run this command
 
 ```
-python eval_hle_old_react.py --input_fp your_input_folder --model_path your_qwen_model_path
+python eval_hle_official.py --input_fp <your_model_prediction_jsonl_file> --tokenizer_path ./Tongyi-DeepResearch-30B-A3B
 ```
 
 
-For other benchmarks,
+For other benchmarks (outdated, may not work),
 
 1. Export what you need
 ```

@@ -1,22 +1,25 @@
-from openai import OpenAI
 import os
-from pydantic import BaseModel
-from typing import Literal
-import json
-from tqdm import tqdm
-from concurrent.futures import ThreadPoolExecutor, as_completed
-import threading
-import time
 import re
-from collections import Counter, defaultdict
-from transformers import AutoTokenizer
+import json
+import time
 import argparse
+import threading
+from tqdm import tqdm
+from openai import OpenAI
+from typing import Literal
+from dotenv import load_dotenv
+from pydantic import BaseModel
+from transformers import AutoTokenizer
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
-JUDGE_MODEL="openai/o3-mini"
+load_dotenv()
+
 MAX_WORKERS = 20
 
-API_KEY= os.getenv("API_KEY","")
-BASE_URL=os.getenv("BASE_URL","")
+JUDGE_MODEL = os.getenv("JUDGE_MODEL","")
+JUDGE_MODEL_API_KEY= os.getenv("JUDGE_MODEL_API_KEY","")
+JUDGE_MODEL_API_BASE=os.getenv("JUDGE_MODEL_API_BASE","")
 
 def load_jsonl(fp):
     with open(fp, encoding='utf-8') as f:
@@ -31,8 +34,8 @@ thread_local = threading.local()
 def get_client():
     if not hasattr(thread_local, 'client'):
         thread_local.client = OpenAI(
-            api_key=API_KEY,
-            base_url=BASE_URL,
+            api_key=JUDGE_MODEL_API_KEY,
+            base_url=JUDGE_MODEL_API_BASE,
         )
     return thread_local.client
 

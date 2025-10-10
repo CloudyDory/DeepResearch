@@ -97,8 +97,8 @@ class Visit(BaseTool):
         return response.strip()
         
     def call_server(self, msgs, max_retries=2):
-        api_key = os.environ.get("API_KEY")
-        url_llm = os.environ.get("API_BASE")
+        api_key = os.environ.get("SUMMARY_MODEL_API_KEY")
+        url_llm = os.environ.get("SUMMARY_MODEL_API_BASE")
         model_name = os.environ.get("SUMMARY_MODEL_NAME", "")
         client = OpenAI(
             api_key=api_key,
