@@ -93,7 +93,10 @@ class MultiTurnReactAgent(FnCallAgent):
                     print("--- Service call successful, received a valid response ---")
                     return content.strip()
                 else:
-                    print(f"Warning: Attempt {attempt + 1} received an empty response.")
+                    if chat_response.choices[0].finish_reason == 'length':
+                        print(f'Warning: Attempt {attempt+1} received an empty response due to output length limit.')
+                    else:
+                        print(f'Warning: Attempt {attempt+1} received an empty response due to "{chat_response.choices[0].finish_reason}".')
 
             except (APIError, APIConnectionError, APITimeoutError) as e:
                 print(f"Error: Attempt {attempt + 1} failed with an API or network error: {e}")
