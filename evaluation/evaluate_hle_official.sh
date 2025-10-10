@@ -1,0 +1,1 @@
+python evaluation/evaluate_hle_official.py --input_fp inference/outputs/Tongyi-DeepResearch-30B-A3B_sglang/eval_data/hle_100.json/iter2.jsonl --repeat_times 3 --tokenizer_path ./Tongyi-DeepResearch-30B-A3B

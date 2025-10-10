@@ -91,7 +91,8 @@ def extract_answer(question, correct_answer, response):
             if 'length limit' in str(e):
                 return None
             time.sleep(1)
-    return None  
+    return None
+
 def extract_response(messages):
     ANSWER_TAG = "answer"
     def get_answers(text: str) -> dict | None:
