@@ -1,19 +1,10 @@
-import json
-from concurrent.futures import ThreadPoolExecutor
-from typing import List, Union
-import requests
-from qwen_agent.tools.base import BaseTool, register_tool
-import asyncio
-from typing import Dict, List, Optional, Union
-import uuid
-import http.client
-import json
-
 import os
-
+import json
+import http.client
+from typing import List, Optional, Union
+from qwen_agent.tools.base import BaseTool, register_tool
 
 SERPER_KEY=os.environ.get('SERPER_KEY_ID')
-
 
 @register_tool("search", allow_overwrite=True)
 class Search(BaseTool):
@@ -38,8 +29,11 @@ class Search(BaseTool):
     def google_search_with_serp(self, query: str):
         def contains_chinese_basic(text: str) -> bool:
             return any('\u4E00' <= char <= '\u9FFF' for char in text)
-        # conn = http.client.HTTPSConnection("google.serper.dev")
-        conn = http.client.HTTPSConnection("gssearch.road2all.com")
+        
+        if os.getenv("SERPER_API_PROVIDER") == "serper":
+            conn = http.client.HTTPSConnection("google.serper.dev")
+        else:
+            conn = http.client.HTTPSConnection("gssearch.road2all.com")
         if contains_chinese_basic(query):
             payload = json.dumps({
                 "q": query,
@@ -59,7 +53,6 @@ class Search(BaseTool):
                 'X-API-KEY': SERPER_KEY,
                 'Content-Type': 'application/json'
             }
-        
         
         for i in range(5):
             try:
@@ -105,8 +98,6 @@ class Search(BaseTool):
         except:
             return f"No results found for '{query}'. Try with a more general query."
 
-
-    
     def search_with_serp(self, query: str):
         result = self.google_search_with_serp(query)
         return result

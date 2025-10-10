@@ -1,14 +1,11 @@
 import os
 import json
-import requests
-from typing import Union, List
-from qwen_agent.tools.base import BaseTool, register_tool
-from concurrent.futures import ThreadPoolExecutor
 import http.client
-
+from typing import Union, List
+from concurrent.futures import ThreadPoolExecutor
+from qwen_agent.tools.base import BaseTool, register_tool
 
 SERPER_KEY=os.environ.get('SERPER_KEY_ID')
-
 
 @register_tool("google_scholar", allow_overwrite=True)
 class Scholar(BaseTool):
@@ -28,11 +25,11 @@ class Scholar(BaseTool):
     }
 
     def google_scholar_with_serp(self, query: str):
-        # conn = http.client.HTTPSConnection("google.serper.dev")
-        conn = http.client.HTTPSConnection("gssearch.road2all.com")
-        payload = json.dumps({
-        "q": query,
-        })
+        if os.getenv("SERPER_API_PROVIDER") == "serper":
+            conn = http.client.HTTPSConnection("google.serper.dev")
+        else:
+            conn = http.client.HTTPSConnection("gssearch.road2all.com")
+        payload = json.dumps({"q": query})
         headers = {
             'X-API-KEY': SERPER_KEY,
             'Content-Type': 'application/json'
