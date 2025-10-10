@@ -58,7 +58,6 @@ class MultiTurnReactAgent(FnCallAgent):
         return "<think>" in content and "</think>" in content
     
     def call_server(self, msgs, planning_port, max_tries=10):
-        
         # openai_api_key = "EMPTY"
         # openai_api_base = f"http://127.0.0.1:{planning_port}/v1"
         openai_api_key = os.getenv("MODEL_API_KEY", "")
