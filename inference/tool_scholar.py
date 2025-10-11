@@ -25,69 +25,70 @@ class Scholar(BaseTool):
     }
 
     def google_scholar_with_serp(self, query: str):
-        if os.getenv("SERPER_API_PROVIDER") == "serper":
-            conn = http.client.HTTPSConnection("google.serper.dev")
-        else:
-            conn = http.client.HTTPSConnection("gssearch.road2all.com")
-        payload = json.dumps({"q": query})
-        headers = {
-            'X-API-KEY': SERPER_KEY,
-            'Content-Type': 'application/json'
-        }
-        for i in range(5):
-            try:
-                conn.request("POST", "/scholar", payload, headers)
-                res = conn.getresponse()
-                break
-            except Exception as e:
-                print(e)
-                if i == 4:
-                    return f"Google Scholar Timeout, return None, Please try again later."
-                continue
+        if os.getenv('INCLUDE_WEB_SEARCH') == 'true':
+            if os.getenv("SERPER_API_PROVIDER") == "serper":
+                conn = http.client.HTTPSConnection("google.serper.dev")
+            else:
+                conn = http.client.HTTPSConnection("gssearch.road2all.com")
+            payload = json.dumps({"q": query})
+            headers = {
+                'X-API-KEY': SERPER_KEY,
+                'Content-Type': 'application/json'
+            }
+            for i in range(5):
+                try:
+                    conn.request("POST", "/scholar", payload, headers)
+                    res = conn.getresponse()
+                    break
+                except Exception as e:
+                    print(e)
+                    if i == 4:
+                        return f"Google Scholar Timeout, return None, Please try again later."
+                    continue
+            
+            data = res.read()
         
+            results = json.loads(data.decode("utf-8"))
+            try:
+                if "organic" not in results:
+                    raise Exception(f"No results found for query: '{query}'. Use a less specific query.")
 
-        data = res.read()
-    
-        results = json.loads(data.decode("utf-8"))
-        try:
-            if "organic" not in results:
-                raise Exception(f"No results found for query: '{query}'. Use a less specific query.")
+                web_snippets = list()
+                idx = 0
+                if "organic" in results:
+                    for page in results["organic"]:
+                        idx += 1
+                        date_published = ""
+                        if "year" in page:
+                            date_published = "\nDate published: " + str(page["year"])
 
-            web_snippets = list()
-            idx = 0
-            if "organic" in results:
-                for page in results["organic"]:
-                    idx += 1
-                    date_published = ""
-                    if "year" in page:
-                        date_published = "\nDate published: " + str(page["year"])
+                        publicationInfo = ""
+                        if "publicationInfo" in page:
+                            publicationInfo = "\npublicationInfo: " + page["publicationInfo"]
 
-                    publicationInfo = ""
-                    if "publicationInfo" in page:
-                        publicationInfo = "\npublicationInfo: " + page["publicationInfo"]
+                        snippet = ""
+                        if "snippet" in page:
+                            snippet = "\n" + page["snippet"]
+                        
+                        link_info = "no available link"
+                        if "pdfUrl" in page: 
+                            link_info = "pdfUrl: " + page["pdfUrl"]
+                        
+                        citedBy = ""
+                        if "citedBy" in page:
+                            citedBy = "\ncitedBy: " + str(page["citedBy"])
+                        
+                        redacted_version = f"{idx}. [{page['title']}]({link_info}){publicationInfo}{date_published}{citedBy}\n{snippet}"
 
-                    snippet = ""
-                    if "snippet" in page:
-                        snippet = "\n" + page["snippet"]
-                    
-                    link_info = "no available link"
-                    if "pdfUrl" in page: 
-                        link_info = "pdfUrl: " + page["pdfUrl"]
-                    
-                    citedBy = ""
-                    if "citedBy" in page:
-                        citedBy = "\ncitedBy: " + str(page["citedBy"])
-                    
-                    redacted_version = f"{idx}. [{page['title']}]({link_info}){publicationInfo}{date_published}{citedBy}\n{snippet}"
+                        redacted_version = redacted_version.replace("Your browser can't play this video.", "") 
+                        web_snippets.append(redacted_version)
 
-                    redacted_version = redacted_version.replace("Your browser can't play this video.", "") 
-                    web_snippets.append(redacted_version)
-
-            content = f"A Google scholar for '{query}' found {len(web_snippets)} results:\n\n## Scholar Results\n" + "\n\n".join(web_snippets)
-            return content
-        except:
-            return f"No results found for '{query}'. Try with a more general query."
-
+                content = f"A Google scholar for '{query}' found {len(web_snippets)} results:\n\n## Scholar Results\n" + "\n\n".join(web_snippets)
+                return content
+            except:
+                return f"No results found for '{query}'. Try with a more general query."
+        else:
+            return f"No results found for '{query}'. Web search is disabled, please don't use the \"google_scholar\" tool."
 
     def call(self, params: Union[str, dict], **kwargs) -> str:
         # assert GOOGLE_SEARCH_KEY is not None, "Please set the IDEALAB_SEARCH_KEY environment variable."

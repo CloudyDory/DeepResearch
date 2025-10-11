@@ -220,6 +220,7 @@ class Visit(BaseTool):
                 return content
         return "[visit] Failed to read page."
 
+
     def readpage_jina(self, url: str, goal: str) -> str:
         """
         Attempt to read webpage content by alternating between jina and aidata services.
@@ -231,70 +232,73 @@ class Visit(BaseTool):
         Returns:
             str: The webpage content or error message
         """
-   
-        summary_page_func = self.call_server
-        max_retries = int(os.getenv('VISIT_SERVER_MAX_RETRIES', 1))
+        if os.getenv('INCLUDE_WEB_SEARCH') == 'true':
+            summary_page_func = self.call_server
+            max_retries = int(os.getenv('VISIT_SERVER_MAX_RETRIES', 1))
 
-        content = self.html_readpage_jina(url)
+            content = self.html_readpage_jina(url)
 
-        if content and not content.startswith("[visit] Failed to read page.") and content != "[visit] Empty content." and not content.startswith("[document_parser]"):
-            content = truncate_to_tokens(content, max_tokens=95000)
-            messages = [{"role":"user","content": EXTRACTOR_PROMPT.format(webpage_content=content, goal=goal)}]
-            parse_retry_times = 0
-            raw = summary_page_func(messages, max_retries=max_retries)
-            summary_retries = 3
-            while len(raw) < 10 and summary_retries >= 0:
-                truncate_length = int(0.7 * len(content)) if summary_retries > 0 else 25000
-                status_msg = (
-                    f"[visit] Summary url[{url}] " 
-                    f"attempt {3 - summary_retries + 1}/3, "
-                    f"content length: {len(content)}, "
-                    f"truncating to {truncate_length} chars"
-                ) if summary_retries > 0 else (
-                    f"[visit] Summary url[{url}] failed after 3 attempts, "
-                    f"final truncation to 25000 chars"
-                )
-                print(status_msg)
-                content = content[:truncate_length]
-                extraction_prompt = EXTRACTOR_PROMPT.format(
-                    webpage_content=content,
-                    goal=goal
-                )
-                messages = [{"role": "user", "content": extraction_prompt}]
+            if content and not content.startswith("[visit] Failed to read page.") and content != "[visit] Empty content." and not content.startswith("[document_parser]"):
+                content = truncate_to_tokens(content, max_tokens=95000)
+                messages = [{"role":"user","content": EXTRACTOR_PROMPT.format(webpage_content=content, goal=goal)}]
+                parse_retry_times = 0
                 raw = summary_page_func(messages, max_retries=max_retries)
-                summary_retries -= 1
-
-            parse_retry_times = 2
-            if isinstance(raw, str):
-                raw = raw.replace("```json", "").replace("```", "").strip()
-            while parse_retry_times < 3:
-                try:
-                    raw = json.loads(raw)
-                    break
-                except:
+                summary_retries = 3
+                while len(raw) < 10 and summary_retries >= 0:
+                    truncate_length = int(0.7 * len(content)) if summary_retries > 0 else 25000
+                    status_msg = (
+                        f"[visit] Summary url[{url}] " 
+                        f"attempt {3 - summary_retries + 1}/3, "
+                        f"content length: {len(content)}, "
+                        f"truncating to {truncate_length} chars"
+                    ) if summary_retries > 0 else (
+                        f"[visit] Summary url[{url}] failed after 3 attempts, "
+                        f"final truncation to 25000 chars"
+                    )
+                    print(status_msg)
+                    content = content[:truncate_length]
+                    extraction_prompt = EXTRACTOR_PROMPT.format(
+                        webpage_content=content,
+                        goal=goal
+                    )
+                    messages = [{"role": "user", "content": extraction_prompt}]
                     raw = summary_page_func(messages, max_retries=max_retries)
-                    parse_retry_times += 1
-            
-            if parse_retry_times >= 3:
+                    summary_retries -= 1
+
+                parse_retry_times = 2
+                if isinstance(raw, str):
+                    raw = raw.replace("```json", "").replace("```", "").strip()
+                while parse_retry_times < 3:
+                    try:
+                        raw = json.loads(raw)
+                        break
+                    except:
+                        raw = summary_page_func(messages, max_retries=max_retries)
+                        parse_retry_times += 1
+                
+                if parse_retry_times >= 3:
+                    useful_information = "The useful information in {url} for user goal {goal} as follows: \n\n".format(url=url, goal=goal)
+                    useful_information += "Evidence in page: \n" + "The provided webpage content could not be accessed. Please check the URL or file format." + "\n\n"
+                    useful_information += "Summary: \n" + "The webpage content could not be processed, and therefore, no information is available." + "\n\n"
+                else:
+                    useful_information = "The useful information in {url} for user goal {goal} as follows: \n\n".format(url=url, goal=goal)
+                    useful_information += "Evidence in page: \n" + str(raw["evidence"]) + "\n\n"
+                    useful_information += "Summary: \n" + str(raw["summary"]) + "\n\n"
+
+                if len(useful_information) < 10 and summary_retries < 0:
+                    print("[visit] Could not generate valid summary after maximum retries")
+                    useful_information = "[visit] Failed to read page"
+                
+                return useful_information
+
+            # If no valid content was obtained after all retries
+            else:
                 useful_information = "The useful information in {url} for user goal {goal} as follows: \n\n".format(url=url, goal=goal)
                 useful_information += "Evidence in page: \n" + "The provided webpage content could not be accessed. Please check the URL or file format." + "\n\n"
                 useful_information += "Summary: \n" + "The webpage content could not be processed, and therefore, no information is available." + "\n\n"
-            else:
-                useful_information = "The useful information in {url} for user goal {goal} as follows: \n\n".format(url=url, goal=goal)
-                useful_information += "Evidence in page: \n" + str(raw["evidence"]) + "\n\n"
-                useful_information += "Summary: \n" + str(raw["summary"]) + "\n\n"
-
-            if len(useful_information) < 10 and summary_retries < 0:
-                print("[visit] Could not generate valid summary after maximum retries")
-                useful_information = "[visit] Failed to read page"
-            
-            return useful_information
-
-        # If no valid content was obtained after all retries
+                return useful_information
         else:
-            useful_information = "The useful information in {url} for user goal {goal} as follows: \n\n".format(url=url, goal=goal)
-            useful_information += "Evidence in page: \n" + "The provided webpage content could not be accessed. Please check the URL or file format." + "\n\n"
-            useful_information += "Summary: \n" + "The webpage content could not be processed, and therefore, no information is available." + "\n\n"
+            useful_information = "Cannot access {url}. Web search is disabled, please don't use the \"visit\" tool.\n\n".format(url=url)
             return useful_information
 
     
