@@ -1,14 +1,13 @@
-import re
-from typing import Dict, List, Optional, Union
-import json5
-from qwen_agent.tools.base import BaseToolWithFileAccess, register_tool
-from qwen_agent.utils.utils import extract_code
-from sandbox_fusion import run_code, RunCodeRequest, RunStatus
-from requests.exceptions import Timeout
 import os
-import random
+import re
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import json5
+import random
+from typing import Dict, Optional, Union
+from qwen_agent.utils.utils import extract_code
+from qwen_agent.tools.base import BaseToolWithFileAccess, register_tool
+from requests.exceptions import Timeout
+from sandbox_fusion import run_code, RunCodeRequest
 
 # Array of sandbox fusion endpoints
 SANDBOX_FUSION_ENDPOINTS = []

@@ -1,27 +1,23 @@
-import json
-import json5
 import os
-from typing import Dict, Iterator, List, Literal, Optional, Tuple, Union
-from qwen_agent.llm.schema import Message
-from qwen_agent.utils.utils import build_text_completion_prompt
-from openai import OpenAI, APIError, APIConnectionError, APITimeoutError
-from transformers import AutoTokenizer 
-from datetime import datetime
-from qwen_agent.agents.fncall_agent import FnCallAgent
-from qwen_agent.llm import BaseChatModel
-from qwen_agent.llm.schema import ASSISTANT, DEFAULT_SYSTEM_MESSAGE, Message
-from qwen_agent.settings import MAX_LLM_CALL_PER_RUN
-from qwen_agent.tools import BaseTool
-from qwen_agent.utils.utils import format_as_text_message, merge_generate_cfgs
-from prompt import *
 import time
+import json5
+import random
 import asyncio
-
+import datetime
+from typing import Dict, List, Optional, Union
+from transformers import AutoTokenizer 
+from qwen_agent.tools import BaseTool
+from qwen_agent.llm import BaseChatModel
+from qwen_agent.llm.schema import Message
+from qwen_agent.settings import MAX_LLM_CALL_PER_RUN
+from qwen_agent.agents.fncall_agent import FnCallAgent
+from openai import OpenAI, APIError, APIConnectionError, APITimeoutError
+from prompt import *
 from tool_file import *
-from tool_scholar import *
-from tool_python import *
-from tool_search import *
 from tool_visit import *
+from tool_search import *
+from tool_python import *
+from tool_scholar import *
 
 OBS_START = '<tool_response>'
 OBS_END = '\n</tool_response>'
@@ -36,10 +32,6 @@ TOOL_CLASS = [
     PythonInterpreter(),
 ]
 TOOL_MAP = {tool.name: tool for tool in TOOL_CLASS}
-
-import random
-import datetime
-
 
 def today_date():
     return datetime.date.today().strftime("%Y-%m-%d")
@@ -176,7 +168,6 @@ class MultiTurnReactAgent(FnCallAgent):
                         tool_name = tool_call.get('name', '')
                         tool_args = tool_call.get('arguments', {})
                         result = self.custom_call_tool(tool_name, tool_args)
-
                 except:
                     result = 'Error: Tool call is not a valid JSON. Tool call must contain a valid "name" and "arguments" field.'
                 result = "<tool_response>\n" + result + "\n</tool_response>"
