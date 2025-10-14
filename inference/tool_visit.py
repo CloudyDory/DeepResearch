@@ -300,5 +300,3 @@ class Visit(BaseTool):
         else:
             useful_information = "Cannot access {url}. Web search is disabled, please don't use the \"visit\" tool.\n\n".format(url=url)
             return useful_information
-
-    
